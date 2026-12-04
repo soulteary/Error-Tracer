@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -187,6 +188,20 @@ func parseListOptions(request *http.Request) (store.ListOptions, error) {
 		return store.ListOptions{}, store.ErrInvalidStatus
 	}
 
+	options, err := parseIssuePagination(query)
+	if err != nil {
+		return store.ListOptions{}, err
+	}
+	if raw := query.Get("status"); raw != "" {
+		options.Status = store.IssueStatus(raw)
+		if !options.Status.Valid() {
+			return store.ListOptions{}, store.ErrInvalidStatus
+		}
+	}
+	return options, nil
+}
+
+func parseIssuePagination(query url.Values) (store.ListOptions, error) {
 	var options store.ListOptions
 	if _, hasOffset := query["offset"]; hasOffset && query.Get("cursor") != "" {
 		return store.ListOptions{}, errors.New("offset and cursor are mutually exclusive")
@@ -211,12 +226,6 @@ func parseListOptions(request *http.Request) (store.ListOptions, error) {
 			return store.ListOptions{}, err
 		}
 		options.After = &cursor
-	}
-	if raw := query.Get("status"); raw != "" {
-		options.Status = store.IssueStatus(raw)
-		if !options.Status.Valid() {
-			return store.ListOptions{}, store.ErrInvalidStatus
-		}
 	}
 	return options, nil
 }
