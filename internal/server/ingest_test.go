@@ -508,3 +508,38 @@ func TestIngestTruncatesServerAssignedUserAgent(t *testing.T) {
 		t.Fatalf("stored user_agent length = %d, want 1024", got)
 	}
 }
+
+func TestBatchIngestRejectsInvalidEnvelopeAndIDFailure(t *testing.T) {
+	valid := `{"project_key":"0123456789abcdef","events":[{"kind":"error","message":"batch error"}]}`
+	for _, tc := range []struct {
+		name, body, media    string
+		configured, brokenID bool
+		status               int
+		message              string
+	}{
+		{"unconfigured", valid, "application/json", false, false, 503, "ingest_unavailable"},
+		{"wrong media", valid, "application/octet-stream", true, false, 415, "unsupported_media_type"},
+		{"invalid JSON", "{", "application/json", true, false, 400, "invalid_json"},
+		{"extra document", valid + "{}", "application/json", true, false, 400, "invalid_json"},
+		{"wrong key", strings.Replace(valid, "0123456789abcdef", "unrecognized-key", 1), "application/json", true, false, 401, "invalid_project_key"},
+		{"ID failure", valid, "application/json", true, true, 500, "internal_error"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := New(Options{})
+			if tc.configured {
+				app = New(Options{Store: store.NewMemory(), ProjectID: "test", IngestKey: "0123456789abcdef"})
+			}
+			if tc.brokenID {
+				app.newID = func() (string, error) { return "", errors.New("ID generator unavailable") }
+			}
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/events/batch", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", tc.media)
+			rec := httptest.NewRecorder()
+			app.Handler().ServeHTTP(rec, req)
+			var fail errorResponse
+			if err := json.NewDecoder(rec.Body).Decode(&fail); err != nil || rec.Code != tc.status || fail.Error != tc.message {
+				t.Fatalf("response = %d %+v, decode %v", rec.Code, fail, err)
+			}
+		})
+	}
+}

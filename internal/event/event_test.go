@@ -512,3 +512,31 @@ func TestTruncateUserAgent(t *testing.T) {
 		t.Fatalf("Validate() error = %v, want a truncated agent to pass", err)
 	}
 }
+
+func TestValidateFieldSpecificLimits(t *testing.T) {
+	for _, tc := range []struct {
+		field string
+		set   func(*Event)
+	}{
+		{"stack", func(e *Event) { e.Stack = strings.Repeat("x", maxStackLength+1) }},
+		{"source_url", func(e *Event) { e.SourceURL = strings.Repeat("x", maxURLLength+1) }},
+		{"page_url", func(e *Event) { e.PageURL = strings.Repeat("x", maxURLLength+1) }},
+		{"release", func(e *Event) { e.Release = strings.Repeat("x", maxReleaseLength+1) }},
+		{"environment", func(e *Event) { e.Environment = strings.Repeat("x", maxEnvironmentLength+1) }},
+		{"user_agent", func(e *Event) { e.UserAgent = strings.Repeat("x", maxUserAgentLength+1) }},
+		{"line", func(e *Event) { e.Line = -1 }},
+		{"column", func(e *Event) { e.Column = -1 }},
+		{"tags", func(e *Event) { e.Tags = map[string]string{"": "value"} }},
+		{"tags", func(e *Event) { e.Tags = map[string]string{strings.Repeat("x", maxTagKeyLength+1): "value"} }},
+		{"tags", func(e *Event) { e.Tags = map[string]string{"service": strings.Repeat("x", maxTagValueLength+1)} }},
+	} {
+		t.Run(tc.field, func(t *testing.T) {
+			event := Event{Kind: KindError, Message: "a failure"}
+			tc.set(&event)
+			var invalid *ValidationError
+			if err := event.Validate(); !errors.As(err, &invalid) || invalid.Field != tc.field {
+				t.Fatalf("Validate() = %v, want field %s", err, tc.field)
+			}
+		})
+	}
+}

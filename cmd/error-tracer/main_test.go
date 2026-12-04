@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -376,5 +377,95 @@ func TestRunReportsDatabaseFailures(t *testing.T) {
 
 	if code := run(); code != 1 {
 		t.Fatalf("run() = %d, want 1 for an unusable database", code)
+	}
+}
+
+func TestHealthcheckCommandExitsWithReadiness(t *testing.T) {
+	original := os.Args
+	t.Cleanup(func() { os.Args = original })
+	os.Args = []string{"error-tracer", "healthcheck"}
+	t.Setenv("ERROR_TRACER_INGEST_KEY", "")
+	for _, tc := range []struct{ status, code int }{
+		{http.StatusOK, 0},
+		{http.StatusServiceUnavailable, 1},
+	} {
+		t.Run(http.StatusText(tc.status), func(t *testing.T) {
+			host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				if req.Method != http.MethodGet || req.URL.Path != "/readyz" {
+					t.Errorf("unexpected probe: %s %s", req.Method, req.URL.Path)
+				}
+				w.WriteHeader(tc.status)
+			}))
+			defer host.Close()
+			t.Setenv("ERROR_TRACER_ADDRESS", strings.TrimPrefix(host.URL, "http://"))
+			if got := run(); got != tc.code {
+				t.Fatalf("run() = %d, want %d for HTTP %d", got, tc.code, tc.status)
+			}
+		})
+	}
+}
+
+func TestServeCommandReportsBindFailureAndClosesDatabase(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	path := filepath.Join(t.TempDir(), "issues.db")
+	t.Setenv("ERROR_TRACER_DATABASE_PATH", path)
+	t.Setenv("ERROR_TRACER_INGEST_KEY", "test-only-ingest-key")
+	t.Setenv("ERROR_TRACER_ADMIN_TOKEN", "test-only-admin-token-longer-than24")
+	t.Setenv("ERROR_TRACER_ADDRESS", listener.Addr().String())
+	t.Setenv("ERROR_TRACER_RETENTION_DAYS", "0")
+	t.Setenv("ERROR_TRACER_MAX_ISSUES", "0")
+	original := os.Args
+	t.Cleanup(func() { os.Args = original })
+	os.Args = []string{"error-tracer"}
+	if got := run(); got != 1 {
+		t.Fatalf("run() = %d, want bind failure", got)
+	}
+	db, err := store.OpenSQLiteReadOnly(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := db.Ready(t.Context()); err != nil {
+		t.Fatalf("startup did not migrate the database before listening: %v", err)
+	}
+}
+
+func TestDemoCommandReportsBindFailureWithoutCreatingDatabase(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	path := filepath.Join(t.TempDir(), "issues.db")
+	t.Setenv("ERROR_TRACER_DATABASE_PATH", path)
+	t.Setenv("ERROR_TRACER_ADDRESS", listener.Addr().String())
+	t.Setenv("ERROR_TRACER_INGEST_KEY", "")
+	original := os.Args
+	t.Cleanup(func() { os.Args = original })
+	os.Args = []string{"error-tracer", "demo"}
+	if got := run(); got != 1 {
+		t.Fatalf("run() = %d, want bind failure", got)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("demo database check = %v, want no file created", err)
+	}
+}
+
+func TestInvalidServerConfigurationStopsBeforeDatabaseInitialization(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "issues.db")
+	t.Setenv("ERROR_TRACER_DATABASE_PATH", path)
+	t.Setenv("ERROR_TRACER_INGEST_KEY", "")
+	original := os.Args
+	t.Cleanup(func() { os.Args = original })
+	os.Args = []string{"error-tracer"}
+	if got := run(); got != 1 {
+		t.Fatalf("run() = %d, want invalid configuration failure", got)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("database check = %v, want no file created", err)
 	}
 }
