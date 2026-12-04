@@ -209,3 +209,50 @@ func TestPrintSummaryDoesNotExposeProjectKey(t *testing.T) {
 		t.Fatal("summary exposed the project key")
 	}
 }
+
+func TestLoadTestCLIExitStatus(t *testing.T) {
+	var out, errs bytes.Buffer
+	getenv := func(string) string { return "unit-test-project-key" }
+	if got := run([]string{"-help"}, getenv, &out, &errs); got != 0 || !strings.Contains(errs.String(), "Usage") {
+		t.Fatalf("help = %d, stderr %q", got, errs.String())
+	}
+	errs.Reset()
+	if got := run([]string{"-target=http://127.0.0.1", "-duration=100ms"}, getenv, &out, &errs); got != 2 || !strings.Contains(errs.String(), "duration") {
+		t.Fatalf("invalid duration = %d, stderr %q", got, errs.String())
+	}
+	for _, tc := range []struct {
+		name         string
+		status, code int
+	}{
+		{"success", http.StatusAccepted, 0},
+		{"rejected", http.StatusServiceUnavailable, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != http.MethodPost || r.URL.Path != batchEndpointPath {
+					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				}
+				w.WriteHeader(tc.status)
+			}))
+			defer server.Close()
+			var stdout, stderr bytes.Buffer
+			args := []string{"-target=" + server.URL, "-duration=1s", "-concurrency=1", "-batch-size=1", "-rate=2"}
+			if got := run(args, getenv, &stdout, &stderr); got != tc.code || !strings.Contains(stdout.String(), "Accepted:") || strings.Contains(stdout.String(), getenv("")) {
+				t.Fatalf("exit=%d, stdout=%q, stderr=%q", got, stdout.String(), stderr.String())
+			}
+		})
+	}
+}
+
+func TestLoadTestCLIValidatesNumericArguments(t *testing.T) {
+	for _, val := range []struct{ flag, reason string }{
+		{"-timeout=1ms", "timeout must"}, {"-concurrency=0", "concurrency must"},
+		{"-batch-size=101", "batch size must"}, {"-cardinality=0", "cardinality must"},
+		{"-rate=-1", "rate must"}, {"stray", "positional arguments"},
+	} {
+		_, err := parseConfig([]string{"-target=http://127.0.0.1", "-project-key=unit-test-project-key", val.flag}, func(string) string { return "" }, io.Discard)
+		if err == nil || !strings.Contains(err.Error(), val.reason) {
+			t.Errorf("%s: error=%v, want %q", val.flag, err, val.reason)
+		}
+	}
+}

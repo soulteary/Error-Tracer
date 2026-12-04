@@ -235,3 +235,32 @@ func TestDemoListValidatesFilters(t *testing.T) {
 		}
 	}
 }
+
+func TestDemoIssueDetailErrors(t *testing.T) {
+	missing := strings.Repeat("a", 64)
+	base := "/api/v1/demo/issues/"
+	for _, tc := range []struct {
+		name, path string
+		enabled    bool
+		status     int
+		message    string
+	}{
+		{"disabled issue", base + missing, false, 404, "demo_unavailable"},
+		{"disabled events", base + missing + "/events", false, 404, "demo_unavailable"},
+		{"bad issue fingerprint", base + "invalid", true, 400, "invalid_fingerprint"},
+		{"bad event fingerprint", base + "invalid/events", true, 400, "invalid_fingerprint"},
+		{"unknown issue", base + missing, true, 404, "issue_not_found"},
+		{"unknown events", base + missing + "/events", true, 404, "issue_not_found"},
+		{"bad event page", base + missing + "/events?limit=0", true, 400, "invalid_pagination"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := New(Options{DemoMode: tc.enabled})
+			resp := httptest.NewRecorder()
+			app.Handler().ServeHTTP(resp, httptest.NewRequest(http.MethodGet, tc.path, nil))
+			var body errorResponse
+			if err := json.NewDecoder(resp.Body).Decode(&body); err != nil || resp.Code != tc.status || body.Error != tc.message {
+				t.Fatalf("response = %d %+v, decode %v", resp.Code, body, err)
+			}
+		})
+	}
+}
