@@ -8,7 +8,7 @@
 | Passed | 190 |
 | Failed | 0 |
 | Skipped | 0 |
-| Coverage | 84.63% |
+| Coverage | 84.66% |
 | Threshold | 75.00% |
 
 ### Packages
@@ -21,6 +21,6 @@
 | internal/config | pass | 18 | 0 | 98.40% |
 | internal/event | pass | 21 | 0 | 87.33% |
 | internal/healthcheck | pass | 5 | 0 | 90.63% |
-| internal/server | pass | 76 | 0 | 90.25% |
+| internal/server | pass | 76 | 0 | 90.30% |
 | internal/store | pass | 46 | 0 | 81.09% |
 | sdk | no\_tests | 0 | 0 | 0.00% |
