@@ -82,3 +82,9 @@ func TestTargetURLRejectsInvalidAddress(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckRefusesMissingListenPort(t *testing.T) {
+	if err := Check(t.Context(), "localhost:"); err == nil || !strings.Contains(err.Error(), "port is empty") {
+		t.Fatalf("Check with empty port: %v", err)
+	}
+}

@@ -256,3 +256,14 @@ func TestLoadTestCLIValidatesNumericArguments(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadTestHelpAvoidsReadingCredentials(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"-help"}, func(key string) string {
+		t.Fatalf("help consulted %s", key)
+		return ""
+	}, &stdout, &stderr)
+	if code != 0 || stdout.Len() != 0 || !strings.Contains(stderr.String(), "-project-key") {
+		t.Fatalf("help: code=%d stdout=%q stderr=%q", code, stdout.String(), stderr.String())
+	}
+}
