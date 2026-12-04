@@ -228,44 +228,10 @@ func parseOrigins(value string) ([]string, error) {
 	origins := make([]string, 0, strings.Count(value, ",")+1)
 	seen := make(map[string]struct{})
 	for _, raw := range strings.Split(value, ",") {
-		raw = strings.TrimSpace(raw)
-		parsed, err := url.Parse(raw)
-		if err != nil || parsed.Scheme == "" || parsed.Host == "" {
-			return nil, fmt.Errorf("ERROR_TRACER_ALLOWED_ORIGINS contains invalid origin %q", raw)
+		origin, err := parseOrigin(raw)
+		if err != nil {
+			return nil, err
 		}
-		scheme := strings.ToLower(parsed.Scheme)
-		if scheme != "http" && scheme != "https" {
-			return nil, fmt.Errorf("ERROR_TRACER_ALLOWED_ORIGINS origin %q must use http or https", raw)
-		}
-		if parsed.User != nil || (parsed.Path != "" && parsed.Path != "/") || parsed.RawQuery != "" || parsed.Fragment != "" {
-			return nil, fmt.Errorf("ERROR_TRACER_ALLOWED_ORIGINS value %q must not contain credentials, a path, query, or fragment", raw)
-		}
-		hostname := strings.ToLower(parsed.Hostname())
-		if !isMatchableHostname(hostname) {
-			return nil, fmt.Errorf(
-				"ERROR_TRACER_ALLOWED_ORIGINS origin %q must name an exact host; "+
-					"wildcards and non-ASCII host names never match a browser Origin header", raw,
-			)
-		}
-		port := parsed.Port()
-		if port != "" {
-			number, err := strconv.Atoi(port)
-			if err != nil || number < 1 || number > 65535 {
-				return nil, fmt.Errorf(
-					"ERROR_TRACER_ALLOWED_ORIGINS origin %q has an invalid port", raw,
-				)
-			}
-		}
-		if (scheme == "http" && port == "80") || (scheme == "https" && port == "443") {
-			port = ""
-		}
-		host := hostname
-		if port != "" {
-			host = net.JoinHostPort(hostname, port)
-		} else if strings.Contains(hostname, ":") {
-			host = "[" + hostname + "]"
-		}
-		origin := scheme + "://" + host
 		if _, exists := seen[origin]; exists {
 			continue
 		}
@@ -273,4 +239,49 @@ func parseOrigins(value string) ([]string, error) {
 		origins = append(origins, origin)
 	}
 	return origins, nil
+}
+
+func parseOrigin(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return "", fmt.Errorf("ERROR_TRACER_ALLOWED_ORIGINS contains invalid origin %q", raw)
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return "", fmt.Errorf("ERROR_TRACER_ALLOWED_ORIGINS origin %q must use http or https", raw)
+	}
+	if parsed.User != nil || (parsed.Path != "" && parsed.Path != "/") || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", fmt.Errorf("ERROR_TRACER_ALLOWED_ORIGINS value %q must not contain credentials, a path, query, or fragment", raw)
+	}
+	hostname := strings.ToLower(parsed.Hostname())
+	if !isMatchableHostname(hostname) {
+		return "", fmt.Errorf(
+			"ERROR_TRACER_ALLOWED_ORIGINS origin %q must name an exact host; "+
+				"wildcards and non-ASCII host names never match a browser Origin header", raw,
+		)
+	}
+	return originAddress(parsed, raw, scheme, hostname)
+}
+
+func originAddress(parsed *url.URL, raw, scheme, hostname string) (string, error) {
+	port := parsed.Port()
+	if port != "" {
+		number, err := strconv.Atoi(port)
+		if err != nil || number < 1 || number > 65535 {
+			return "", fmt.Errorf(
+				"ERROR_TRACER_ALLOWED_ORIGINS origin %q has an invalid port", raw,
+			)
+		}
+	}
+	if (scheme == "http" && port == "80") || (scheme == "https" && port == "443") {
+		port = ""
+	}
+	host := hostname
+	if port != "" {
+		host = net.JoinHostPort(hostname, port)
+	} else if strings.Contains(hostname, ":") {
+		host = "[" + hostname + "]"
+	}
+	return scheme + "://" + host, nil
 }
