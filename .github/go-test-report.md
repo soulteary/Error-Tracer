@@ -4,23 +4,23 @@
 
 | Metric | Value |
 | --- | --- |
-| Total | 190 |
-| Passed | 190 |
+| Total | 208 |
+| Passed | 208 |
 | Failed | 0 |
 | Skipped | 0 |
-| Coverage | 84.66% |
+| Coverage | 90.08% |
 | Threshold | 75.00% |
 
 ### Packages
 
 | Package | Status | Tests | Failed | Coverage |
 | --- | --- | --- | --- | --- |
-| cmd/error-tracer | pass | 15 | 0 | 75.84% |
-| cmd/error-tracer-loadtest | pass | 8 | 0 | 73.33% |
+| cmd/error-tracer | pass | 19 | 0 | 85.39% |
+| cmd/error-tracer-loadtest | pass | 11 | 0 | 87.62% |
 | internal/buildinfo | pass | 1 | 0 | 100.00% |
 | internal/config | pass | 18 | 0 | 98.40% |
-| internal/event | pass | 21 | 0 | 87.33% |
-| internal/healthcheck | pass | 5 | 0 | 90.63% |
-| internal/server | pass | 76 | 0 | 90.30% |
-| internal/store | pass | 46 | 0 | 81.09% |
-| sdk | no\_tests | 0 | 0 | 0.00% |
+| internal/event | pass | 22 | 0 | 95.33% |
+| internal/healthcheck | pass | 6 | 0 | 96.88% |
+| internal/server | pass | 78 | 0 | 94.32% |
+| internal/store | pass | 52 | 0 | 84.46% |
+| sdk | pass | 1 | 0 | 100.00% |

@@ -1,31 +1,31 @@
 {
   "schema_version": "1.0",
   "tests": {
-    "total": 190,
-    "passed": 190,
+    "total": 208,
+    "passed": 208,
     "failed": 0,
     "skipped": 0
   },
   "coverage": {
-    "covered_statements": 1783,
+    "covered_statements": 1897,
     "total_statements": 2106,
-    "percentage": 84.66,
+    "percentage": 90.08,
     "threshold": 75
   },
   "packages": [
     {
       "name": "cmd/error-tracer",
       "status": "pass",
-      "tests": 15,
+      "tests": 19,
       "failed": 0,
-      "coverage": 75.84
+      "coverage": 85.39
     },
     {
       "name": "cmd/error-tracer-loadtest",
       "status": "pass",
-      "tests": 8,
+      "tests": 11,
       "failed": 0,
-      "coverage": 73.33
+      "coverage": 87.62
     },
     {
       "name": "internal/buildinfo",
@@ -44,37 +44,37 @@
     {
       "name": "internal/event",
       "status": "pass",
-      "tests": 21,
+      "tests": 22,
       "failed": 0,
-      "coverage": 87.33
+      "coverage": 95.33
     },
     {
       "name": "internal/healthcheck",
       "status": "pass",
-      "tests": 5,
+      "tests": 6,
       "failed": 0,
-      "coverage": 90.63
+      "coverage": 96.88
     },
     {
       "name": "internal/server",
       "status": "pass",
-      "tests": 76,
+      "tests": 78,
       "failed": 0,
-      "coverage": 90.3
+      "coverage": 94.32
     },
     {
       "name": "internal/store",
       "status": "pass",
-      "tests": 46,
+      "tests": 52,
       "failed": 0,
-      "coverage": 81.09
+      "coverage": 84.46
     },
     {
       "name": "sdk",
-      "status": "no_tests",
-      "tests": 0,
+      "status": "pass",
+      "tests": 1,
       "failed": 0,
-      "coverage": 0
+      "coverage": 100
     }
   ],
   "failures": null
