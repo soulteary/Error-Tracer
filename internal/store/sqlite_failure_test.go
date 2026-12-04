@@ -115,3 +115,62 @@ func TestSQLiteMalformedStoredEventDoesNotYieldPartialData(t *testing.T) {
 		t.Fatalf("status after failed update = %s, error = %v", status, err)
 	}
 }
+
+func TestSQLiteBackupMissingParentDoesNotCreateFile(t *testing.T) {
+	db := openTestSQLite(t, ":memory:")
+	t.Cleanup(func() { _ = db.Close() })
+	dir := t.TempDir()
+	path := filepath.Join(dir, "missing", "backup.db")
+	if err := db.Backup(t.Context(), path); !errors.Is(err, os.ErrNotExist) || !strings.Contains(err.Error(), "create temporary backup") {
+		t.Fatalf("backup = %v, want missing destination parent", err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("backup directory = %v, error = %v, want empty", entries, err)
+	}
+	if err := db.Ready(t.Context()); err != nil {
+		t.Fatalf("failed backup damaged source: %v", err)
+	}
+}
+
+func TestSQLiteQueriesRejectInvalidScoping(t *testing.T) {
+	db := openTestSQLite(t, ":memory:")
+	t.Cleanup(func() { _ = db.Close() })
+	ctx := t.Context()
+	if _, err := db.GetIssue(ctx, " ", "missing"); !errors.Is(err, ErrProjectRequired) {
+		t.Errorf("get issue: %v", err)
+	}
+	if _, err := db.ListIssues(ctx, "", ListOptions{}); !errors.Is(err, ErrProjectRequired) {
+		t.Errorf("list issues: %v", err)
+	}
+	if _, err := db.ListIssueEvents(ctx, "", "missing", EventListOptions{}); !errors.Is(err, ErrProjectRequired) {
+		t.Errorf("list events: %v", err)
+	}
+	if _, err := db.SetIssueStatus(ctx, "", "missing", IssueStatusResolved); !errors.Is(err, ErrProjectRequired) {
+		t.Errorf("update issue: %v", err)
+	}
+	if _, err := db.ListIssues(ctx, "p", ListOptions{Status: "unrecognized"}); !errors.Is(err, ErrInvalidStatus) {
+		t.Errorf("list status filter: %v", err)
+	}
+	if _, err := db.SetIssueStatus(ctx, "p", "missing", "unrecognized"); !errors.Is(err, ErrInvalidStatus) {
+		t.Errorf("update invalid status: %v", err)
+	}
+}
+
+func TestSQLiteReadOnlyRejectsEmptyAndMissingPaths(t *testing.T) {
+	ctx := t.Context()
+	if db, err := OpenSQLiteReadOnly(ctx, " "); db != nil || !errors.Is(err, ErrDatabasePathRequired) {
+		t.Fatalf("open empty path = %v, %v", db, err)
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "missing.db")
+	if db, err := OpenSQLiteReadOnly(ctx, path); db != nil || err == nil || !strings.Contains(err.Error(), "ping read-only sqlite database") {
+		if db != nil {
+			_ = db.Close()
+		}
+		t.Fatalf("open missing database = %v, %v", db, err)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("read-only open created an entry: %v", err)
+	}
+}
