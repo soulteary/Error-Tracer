@@ -3,6 +3,17 @@
 Notable changes to Error-Tracer are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] - 2026-12-12
+
+### Changed
+
+- Build the server and container with Go 1.27.5 and refresh the SQLite and build dependencies.
+- Split origin and address validation and separate issue pagination from status parsing.
+
+### Tests
+
+- Cover collector request validation and storage failure paths.
+
 ## [2.0.0] - 2026-10-22
 
 ### Breaking
@@ -135,4 +146,5 @@ Notable changes to Error-Tracer are documented here. The project follows
 - The PHP/MySQL runtime is no longer part of the active branch. It remains
   available from the `v1.0.0-legacy` tag for historical reference.
 
+[2.0.1]: https://github.com/soulteary/Error-Tracer/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/soulteary/Error-Tracer/releases/tag/v2.0.0
