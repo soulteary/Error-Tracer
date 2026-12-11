@@ -27,10 +27,6 @@
   - Line 926: cyclomatic complexity 20 for function TestSQLiteConcurrentPoolUsesWALAndConnectionPragmas
   - Line 722: cyclomatic complexity 18 for function TestSQLiteListIssueEventsIsBoundedProjectScopedAndCursorPaginated
   - Line 231: cyclomatic complexity 17 for function TestSQLiteMigrationsVersionNewAndExistingDatabases
-- `internal/config/config.go`
-  - Line 49: cyclomatic complexity 21 for function FromEnvironment
-- `cmd/error-tracer-loadtest/main.go`
-  - Line 133: cyclomatic complexity 18 for function parseConfig
 - `internal/store/sqlite.go`
   - Line 600: cyclomatic complexity 23 for function (*SQLite).RecordBatch
   - Line 231: cyclomatic complexity 17 for function OpenSQLiteWithOptions
@@ -38,14 +34,18 @@
   - Line 812: cyclomatic complexity 16 for function (*SQLite).ListIssues
 - `internal/server/demo_test.go`
   - Line 53: cyclomatic complexity 21 for function TestDemoModeServesIsolatedReadOnlyFixtures
+- `internal/config/config.go`
+  - Line 49: cyclomatic complexity 21 for function FromEnvironment
 - `internal/server/ingest.go`
   - Line 122: cyclomatic complexity 20 for function (*Server).ingestBatch
 - `internal/event/event.go`
   - Line 128: cyclomatic complexity 20 for function (Event).Validate
-- `cmd/error-tracer/main.go`
-  - Line 269: cyclomatic complexity 18 for function startRetention
+- `cmd/error-tracer-loadtest/main.go`
+  - Line 133: cyclomatic complexity 18 for function parseConfig
 - `internal/store/memory_test.go`
   - Line 222: cyclomatic complexity 17 for function TestMemoryListIssueEventsIsBoundedProjectScopedAndCursorPaginated
+- `cmd/error-tracer/main.go`
+  - Line 269: cyclomatic complexity 18 for function startRetention
 - `internal/config/config_test.go`
   - Line 119: cyclomatic complexity 16 for function TestFromEnvironmentReadsAddress
 
