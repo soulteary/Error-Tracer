@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CI_RECIPES_VERSION: v0.1.0
+  CI_RECIPES_VERSION: v0.1.1
 
 jobs:
   release:
